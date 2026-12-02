@@ -132,14 +132,19 @@ pipeline; they do not establish policy learning or task success.
   the geom position instead of incorrectly indexing body positions with a geom ID.
 - Per-world actuator gain/bias scaling remains in [0.9, 1.1]. Randomization is
   reproducible from the experiment seed, with a separate evaluation seed.
-- Visual randomization includes box color, camera position/orientation, light
-  position/direction, and shadows. Native material IDs replace Madrona-specific
+- Visual randomization includes box color, per-material RGB tints in [0.35, 1.0],
+  camera position/orientation, light position/direction, and shadows. Floor texture
+  assignments and material opacity are preserved. Native material IDs replace Madrona-specific
   negative sentinels and arbitrary texture indices. Native lighting, camera
   perturbations, and material appearance are not pixel-identical to Madrona;
   new results must be treated as a new simulator/renderer baseline.
 - Policy networks use the current Brax implementation and its default Swish MLP
   activation; the old custom Brax/ReLU network is not reproduced exactly.
-- Historical notebooks are not migrated entry points; use the CLI commands above.
+- The Pick debugging notebook uses the shared native randomizer. Its fixed-model
+  versus randomized-model comparison holds reset keys constant across worlds;
+  rollout videos use observation pixels because native `env.render()` uses the
+  original, unrandomized CPU model. Model parameters are sampled once per world
+  at environment construction; rebuild with a new seed to resample.
 - Robot deployment and RealSense/ROS scripts under `sim_to_real/` and `tests/`
   remain hardware-specific legacy tools. Automated tests only collect
   `tests/simulation/`; they never import or operate robot hardware.

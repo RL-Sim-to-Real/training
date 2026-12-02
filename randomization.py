@@ -7,9 +7,10 @@ from mujoco.mjx._src import math
 def domain_randomize(m, *, model, num_worlds, seed, vision):
     box = model.geom('box').id
     floor = model.geom('floor').id
+    floor_material = int(model.geom_matid[floor])
 
     def sample(key):
-        gain_key, color_key, camera_key, angle_key, light_key, shadow_key = jax.random.split(key, 6)
+        gain_key, color_key, camera_key, angle_key, light_key, shadow_key, material_key = jax.random.split(key, 7)
         gain = jax.random.uniform(gain_key, (), minval=0.9, maxval=1.1)
         fields = {
             'actuator_gainprm': m.actuator_gainprm.at[:, 0].multiply(gain),
@@ -19,7 +20,16 @@ def domain_randomize(m, *, model, num_worlds, seed, vision):
             # MuJoCo uses -1 for untextured geoms, not Madrona's -2 sentinel.
             fields['geom_rgba'] = m.geom_rgba.at[box].set(jp.array([
                 jax.random.uniform(color_key, (), minval=0.7, maxval=1.), 0., 0., 1.]))
-            fields['geom_matid'] = m.geom_matid.at[box].set(-1).at[floor].set(-1)
+            fields['geom_matid'] = m.geom_matid.at[box].set(-1)
+            # Keep texture IDs valid and preserve the floor's texture. Native
+            # MuJoCo reads material RGBA when a geom has an assigned material.
+            # Vary material reflectance per world, without changing opacity.
+            tint = jax.random.uniform(material_key, (model.nmat, 3), minval=0.35, maxval=1.0)
+            fields['mat_rgba'] = m.mat_rgba.at[:, :3].multiply(tint)
+            if floor_material < 0:
+                fields['geom_rgba'] = fields['geom_rgba'].at[floor, :3].multiply(
+                    jax.random.uniform(jax.random.fold_in(material_key, 1), (3,),
+                                       minval=0.35, maxval=1.0))
             fields['cam_pos'] = m.cam_pos + jax.random.uniform(
                 camera_key, m.cam_pos.shape, minval=-0.01, maxval=0.01)
             angle = jax.random.uniform(angle_key, (), minval=-0.2, maxval=0.2) * jp.pi / 180

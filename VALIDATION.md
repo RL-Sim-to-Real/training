@@ -120,3 +120,19 @@ recorder executed the validation workflow (pytest followed by eight smoke runs)
 and a two-seed benchmark, checking CPU environment propagation and sequencing.
 Invalid setup modes and the unsupported archived torque task fail explicitly.
 These orchestration checks did not rerun the expensive training matrix above.
+
+## Notebook domain randomization repair
+
+The Pick notebook's setup and rendering cells were executed on GPU with 16
+worlds. Identical reset keys were used in every world and in the fixed-model
+reference batch, isolating model variation from placement and image augmentation.
+Fixed-model across-world pixel standard deviation was 2.97e-8; randomized-model
+standard deviation was 0.0381, with mean absolute reference difference 0.0444
+on the [0, 1] pixel scale. After stepping, variation remained (0.0432 standard
+deviation) and pixels were finite. The comparison was visually inspected and
+saved to `results/domain-randomization/comparison.png`.
+
+All 12 existing unit/native checks and four existing GPU vision checks passed.
+This check covers rendering/reset/step; the notebook's long PPO experiment was
+not rerun. Material RGB tints now vary per world while floor texture assignments
+and opacity are retained, changing the visual randomization distribution.
